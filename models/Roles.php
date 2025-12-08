@@ -52,7 +52,7 @@ class Roles extends \yii\db\ActiveRecord
     public function attributeLabels()
     {
         return [
-            'role_id' => 'Role ID',
+            'role_id' => 'Assigned to',
             'role_name' => 'Role Name',
             'description' => 'Description',
             'created_at' => 'Created At',

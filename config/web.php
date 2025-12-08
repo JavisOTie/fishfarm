@@ -26,6 +26,10 @@ $config = [
             'cookieValidationKey' => 'DFwQjXyzT28KsZ83WXN6JKQiiGuKg2j5',
         ],
 
+        'authManager' => [
+        'class' => 'yii\rbac\DbManager', // use database for RBAC
+        'defaultRoles' => ['guest'],   
+        ],
         'cache' => [
             'class' => 'yii\caching\FileCache',
         ],
@@ -33,6 +37,7 @@ $config = [
         'user' => [
             'identityClass' => 'app\models\User',
             'enableAutoLogin' => true,
+            'loginUrl' => ['site/login'],
         ],
 
         'errorHandler' => [

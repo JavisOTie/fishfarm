@@ -52,11 +52,11 @@ class Species extends \yii\db\ActiveRecord
     {
         return [
             'species_id' => 'Species ID',
-            'name' => 'Name',
+            'name' => 'Scientific Name',
             'common_name' => 'Common Name',
             'description' => 'Description',
-            'optimal_temp' => 'Optimal Temp',
-            'optimal_ph' => 'Optimal Ph',
+            'optimal_temp' => 'Optimal Temprature(°C)',
+            'optimal_ph' => 'Optimal Ph Value',
             'created_at' => 'Created At',
         ];
     }

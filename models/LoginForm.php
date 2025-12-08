@@ -4,78 +4,87 @@ namespace app\models;
 
 use Yii;
 use yii\base\Model;
+use app\models\Users;
 
-/**
- * LoginForm is the model behind the login form.
- *
- * @property-read User|null $user
- *
- */
 class LoginForm extends Model
 {
-    public $username;
+    public $user_id;
     public $password;
     public $rememberMe = true;
 
-    private $_user = false;
-
+    /**
+     * @var Users|null
+     */
+    private $_user = null;
 
     /**
-     * @return array the validation rules.
+     * Validation rules
      */
     public function rules()
     {
         return [
-            // username and password are both required
-            [['username', 'password'], 'required'],
-            // rememberMe must be a boolean value
+            [['user_id', 'password'], 'required'],
             ['rememberMe', 'boolean'],
-            // password is validated by validatePassword()
             ['password', 'validatePassword'],
         ];
     }
 
     /**
-     * Validates the password.
-     * This method serves as the inline validation for password.
-     *
-     * @param string $attribute the attribute currently being validated
-     * @param array $params the additional name-value pairs given in the rule
+     * Custom password validation
      */
     public function validatePassword($attribute, $params)
     {
-        if (!$this->hasErrors()) {
-            $user = $this->getUser();
+        if ($this->hasErrors()) {
+            return;
+        }
 
-            if (!$user || !$user->validatePassword($this->password)) {
-                $this->addError($attribute, 'Incorrect username or password.');
-            }
+        $user = $this->getUser();
+
+        if (!$user) {
+            $this->addError($attribute, 'User ID not found.');
+            return;
+        }
+
+        if (!$user->validatePassword($this->password)) {
+            $this->addError($attribute, 'Incorrect user ID or password.');
         }
     }
 
     /**
-     * Logs in a user using the provided username and password.
-     * @return bool whether the user is logged in successfully
+     * Attempt to log in the user
      */
     public function login()
     {
         if ($this->validate()) {
-            return Yii::$app->user->login($this->getUser(), $this->rememberMe ? 3600*24*30 : 0);
+            return Yii::$app->user->login(
+                $this->getUser(),
+                $this->rememberMe ? 3600 * 24 * 30 : 0 // 30 days if rememberMe
+            );
         }
         return false;
     }
 
     /**
-     * Finds user by [[username]]
-     *
-     * @return User|null
+     * Get the user based on user_id
+     * @return Users|null
      */
     public function getUser()
     {
-        if ($this->_user === false) {
-            $this->_user = User::findByUsername($this->username);
+        if ($this->_user === null) {
+            // Find user by user_id
+            $this->_user = Users::findOne(['user_id' => $this->user_id]);
         }
-
         return $this->_user;
+    }
+
+    /**
+     * Helper to get display name for logged-in user
+     * Can be used in layouts or navbar
+     * @return string|null
+     */
+    public function getDisplayName()
+    {
+        $user = $this->getUser();
+        return $user ? $user->getDisplayName() : null;
     }
 }

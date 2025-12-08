@@ -30,7 +30,12 @@
         "kartik-v/yii2-widget-fileinput": "^1.1",
         "kartik-v/yii2-editors": "dev-master",
         "kartik-v/yii2-datecontrol": "^1.9",
-        "kartik-v/yii2-detail-view": "@dev"
+        "kartik-v/yii2-detail-view": "@dev",
+        "kartik-v/yii2-widget-rangeinput": "dev-master",
+        "miloschuman/yii2-highcharts-widget": "^11.0",
+        "practically/yii2-chartjs": "^1.5",
+        "scotthuangzl/yii2-google-chart": "dev-master",
+        "fruppel/yii2-googlecharts": "^1.2"
     },
     "require-dev": {
         "yiisoft/yii2-debug": "~2.1.0",
