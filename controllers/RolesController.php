@@ -13,19 +13,32 @@ use yii\web\NotFoundHttpException;
 class RolesController extends Controller
 {
     public function behaviors()
-    {
-        return array_merge(
-            parent::behaviors(),
-            [
-                'verbs' => [
-                    'class' => VerbFilter::className(),
-                    'actions' => [
-                        'delete' => ['POST'],
+{
+    return array_merge(
+        parent::behaviors(),
+        [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'roles' => ['systemAdmin'],
                     ],
                 ],
-            ]
-        );
-    }
+                'denyCallback' => function () {
+                    throw new \yii\web\ForbiddenHttpException('You are not allowed to access this page.');
+                }
+            ],
+
+            'verbs' => [
+                'class' => \yii\filters\VerbFilter::class,
+                'actions' => [
+                    'delete' => ['POST'],
+                ],
+            ],
+        ]
+    );
+}
 
     public function actionIndex()
     {

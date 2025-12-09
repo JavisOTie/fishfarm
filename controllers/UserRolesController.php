@@ -2,11 +2,11 @@
 
 namespace app\controllers;
 
-use app\models\UserRoles;
-use app\models\UserRolesSearch;
 use yii\web\Controller;
-use yii\web\NotFoundHttpException;
+use app\models\UserRoles;
 use yii\filters\VerbFilter;
+use app\models\UserRolesSearch;
+use yii\web\NotFoundHttpException;
 
 /**
  * UserRolesController implements the CRUD actions for UserRoles model.
@@ -16,20 +16,33 @@ class UserRolesController extends Controller
     /**
      * @inheritDoc
      */
-    public function behaviors()
-    {
-        return array_merge(
-            parent::behaviors(),
-            [
-                'verbs' => [
-                    'class' => VerbFilter::className(),
-                    'actions' => [
-                        'delete' => ['POST'],
+   public function behaviors()
+{
+    return array_merge(
+        parent::behaviors(),
+        [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'roles' => ['systemAdmin'],
                     ],
                 ],
-            ]
-        );
-    }
+                'denyCallback' => function () {
+                    throw new \yii\web\ForbiddenHttpException('You are not allowed to access this page.');
+                }
+            ],
+
+            'verbs' => [
+                'class' => \yii\filters\VerbFilter::class,
+                'actions' => [
+                    'delete' => ['POST'],
+                ],
+            ],
+        ]
+    );
+}
 
     /**
      * Lists all UserRoles models.

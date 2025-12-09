@@ -2,11 +2,11 @@
 
 namespace app\controllers;
 
-use app\models\ExpenseCategories;
-use app\models\ExpenseCategoriesSearch;
 use yii\web\Controller;
-use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use app\models\ExpenseCategories;
+use yii\web\NotFoundHttpException;
+use app\models\ExpenseCategoriesSearch;
 
 /**
  * ExpenseCategoriesController implements the CRUD actions for ExpenseCategories model.
@@ -16,20 +16,33 @@ class ExpenseCategoriesController extends Controller
     /**
      * @inheritDoc
      */
-    public function behaviors()
-    {
-        return array_merge(
-            parent::behaviors(),
-            [
-                'verbs' => [
-                    'class' => VerbFilter::className(),
-                    'actions' => [
-                        'delete' => ['POST'],
+     public function behaviors()
+{
+    return array_merge(
+        parent::behaviors(),
+        [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'roles' => ['systemAdmin', 'financialManager'],
                     ],
                 ],
-            ]
-        );
-    }
+                'denyCallback' => function () {
+                    throw new \yii\web\ForbiddenHttpException('You are not allowed to access this page.');
+                }
+            ],
+
+            'verbs' => [
+                'class' => \yii\filters\VerbFilter::class,
+                'actions' => [
+                    'delete' => ['POST'],
+                ],
+            ],
+        ]
+    );
+}
 
     /**
      * Lists all ExpenseCategories models.

@@ -2,11 +2,11 @@
 
 namespace app\controllers;
 
-use app\models\LabTestResults;
-use app\models\LabTestResultsSearch;
 use yii\web\Controller;
-use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use app\models\LabTestResults;
+use yii\web\NotFoundHttpException;
+use app\models\LabTestResultsSearch;
 
 /**
  * LabTestResultsController implements the CRUD actions for LabTestResults model.
@@ -16,20 +16,49 @@ class LabTestResultsController extends Controller
     /**
      * @inheritDoc
      */
-    public function behaviors()
-    {
-        return array_merge(
-            parent::behaviors(),
-            [
-                'verbs' => [
-                    'class' => VerbFilter::className(),
-                    'actions' => [
-                        'delete' => ['POST'],
+   public function behaviors()
+{
+    return array_merge(
+        parent::behaviors(),
+        [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [
+                    // Rule for index: accessible to everyone with any RBAC role
+                    [
+                        'actions' => ['index'],
+                        'allow' => true,
+                        'roles' => ['systemAdmin', 'veterinaryOfficer'],
+                    ],
+
+                    // Rule for systemAdmin: full access
+                    [   
+                         'actions' => ['index'],
+                        'allow' => true,
+                        'roles' => ['systemAdmin'],
+                    ],
+
+                    // Rule for veterinaryOfficer: limited access
+                    [
+                        'actions' => ['view', 'update', 'delete', 'create'],
+                        'allow' => true,
+                        'roles' => ['veterinaryOfficer'],
                     ],
                 ],
-            ]
-        );
-    }
+                'denyCallback' => function () {
+                    throw new \yii\web\ForbiddenHttpException('You are not allowed to access this page.');
+                },
+            ],
+
+            'verbs' => [
+                'class' => \yii\filters\VerbFilter::class,
+                'actions' => [
+                    'delete' => ['POST'],
+                ],
+            ],
+        ]
+    );
+}
 
     /**
      * Lists all LabTestResults models.

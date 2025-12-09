@@ -9,6 +9,7 @@ use app\models\LoginForm;
 use app\models\ContactForm;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
+use app\models\ForgotPasswordForm;
 
 
 class SiteController extends Controller
@@ -16,28 +17,36 @@ class SiteController extends Controller
     /**
      * {@inheritdoc}
      */
-    public function behaviors()
-    {
-        return [
-            'access' => [
-                'class' => AccessControl::class,
-                'only' => ['logout'],
-                'rules' => [
-                    [
-                        'actions' => ['logout'],
-                        'allow' => true,
-                        'roles' => ['@'],
-                    ],
+   public function behaviors()
+{
+    return [
+        'access' => [
+            'class' => AccessControl::class,
+            'rules' => [
+                // Guests can access login, register, error, captcha
+                [
+                    'actions' => ['login', 'register', 'error', 'captcha'],
+                    'allow' => true,
+                    'roles' => ['?'], // guests
+                ],
+                // Logged-in users can access everything else
+                [
+                    'allow' => true,
+                    'roles' => ['@'], // authenticated users
                 ],
             ],
-            'verbs' => [
-                'class' => VerbFilter::class,
-                'actions' => [
-                    'logout' => ['post'],
-                ],
+            'denyCallback' => function ($rule, $action) {
+                return Yii::$app->response->redirect(['site/login']);
+            },
+        ],
+        'verbs' => [
+            'class' => VerbFilter::class,
+            'actions' => [
+                'logout' => ['post'],
             ],
-        ];
-    }
+        ],
+    ];
+}
 
     /**
      * {@inheritdoc}
@@ -165,6 +174,8 @@ public function actionIndex()
     $model = new LoginForm();
 
     if ($model->load(Yii::$app->request->post()) && $model->login()) {
+        //  $user = \app\models\Users::findOne(['user_id' => $model->user_id]);
+        // dd($user); // dump the user object to debug
         return $this->redirect(['site/index']);
     }
 
@@ -218,4 +229,35 @@ public function actionIndex()
     {
         return $this->render('about');
     }
+    
+    // Forgot password
+public function actionForgotPassword()
+{
+    $model = new ForgotPasswordForm();
+
+    if ($model->load(Yii::$app->request->post()) && $model->sendPasswordResetEmail()) {
+        Yii::$app->session->setFlash('success', 'Check your email for further instructions.');
+        return $this->goHome();
+    }
+
+    return $this->render('forgotPassword', ['model' => $model]);
+}
+
+// Reset password
+public function actionResetPassword($token)
+{
+    try {
+        $model = new \app\models\ResetPasswordForm($token);
+    } catch (\InvalidArgumentException $e) {
+        throw new \yii\web\BadRequestHttpException($e->getMessage());
+    }
+
+    if ($model->load(Yii::$app->request->post()) && $model->resetPassword()) {
+        Yii::$app->session->setFlash('success', 'New password saved successfully.');
+        return $this->redirect(['site/login']);
+    }
+
+    return $this->render('resetPassword', ['model' => $model]);
+}
+
 }

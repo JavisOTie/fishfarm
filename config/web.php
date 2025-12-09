@@ -35,7 +35,7 @@ $config = [
         ],
 
         'user' => [
-            'identityClass' => 'app\models\User',
+            'identityClass' => 'app\models\Users',
             'enableAutoLogin' => true,
             'loginUrl' => ['site/login'],
         ],

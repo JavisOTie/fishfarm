@@ -1,7 +1,7 @@
 <?php
 
 namespace app\controllers;
-
+use Yii;
 use app\models\Users;
 use yii\web\Controller;
 use app\models\UsersSearch;
@@ -24,6 +24,12 @@ class UsersController extends Controller
             'access' => [
                 'class' => \yii\filters\AccessControl::class,
                 'rules' => [
+                    
+                    [
+                    'actions' => ['register', 'login'], // allow guests to register/login
+                    'allow' => true,
+                    'roles' => ['?'], // guests
+                ],
                     [
                         'allow' => true,
                         'roles' => ['@'], // only logged-in users
@@ -125,7 +131,46 @@ class UsersController extends Controller
 
         return $this->redirect(['index']);
     }
+public function actionRegister()
+{
+    $this->layout = 'login'; // use login layout
 
+    $model = new Users();
+
+    if ($model->load(Yii::$app->request->post())) {
+
+        // Set password hash properly
+        if (!empty($model->password_hash)) {
+            $model->setPassword($model->password_hash);
+        }
+
+        // Set created_at timestamp
+        $model->created_at = date('Y-m-d H:i:s');
+        $model->status = 'active';
+
+        if ($model->save()) {
+            Yii::$app->session->setFlash('success', 'Account created successfully. Please login.');
+            return $this->redirect(['site/login']);
+        }
+    }
+
+    // VERY IMPORTANT — RENDER THE REGISTRATION FORM
+    return $this->render('register', [
+        'model' => $model,
+    ]);
+}
+
+public function actionGetFullName()
+{
+    if (Yii::$app->user->isGuest) {
+        return 'Guest';
+    }
+
+    /** @var \app\models\Users $user */
+    $user = Yii::$app->user->identity;
+
+    return $user->full_name ?: $user->username ?: $user->user_id;
+}
     /**
      * Finds the Users model based on its primary key value.
      * If the model is not found, a 404 HTTP exception will be thrown.

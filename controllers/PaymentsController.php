@@ -2,11 +2,11 @@
 
 namespace app\controllers;
 
-use app\models\Payments;
-use app\models\PaymentsSearch;
 use yii\web\Controller;
-use yii\web\NotFoundHttpException;
+use app\models\Payments;
 use yii\filters\VerbFilter;
+use app\models\PaymentsSearch;
+use yii\web\NotFoundHttpException;
 
 /**
  * PaymentsController implements the CRUD actions for Payments model.
@@ -16,21 +16,33 @@ class PaymentsController extends Controller
     /**
      * @inheritDoc
      */
-    public function behaviors()
-    {
-        return array_merge(
-            parent::behaviors(),
-            [
-                'verbs' => [
-                    'class' => VerbFilter::className(),
-                    'actions' => [
-                        'delete' => ['POST'],
+     public function behaviors()
+{
+    return array_merge(
+        parent::behaviors(),
+        [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'roles' => ['systemAdmin', 'financialManager'],
                     ],
                 ],
-            ]
-        );
-    }
+                'denyCallback' => function () {
+                    throw new \yii\web\ForbiddenHttpException('You are not allowed to access this page.');
+                }
+            ],
 
+            'verbs' => [
+                'class' => \yii\filters\VerbFilter::class,
+                'actions' => [
+                    'delete' => ['POST'],
+                ],
+            ],
+        ]
+    );
+}
     /**
      * Lists all Payments models.
      *

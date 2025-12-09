@@ -26,7 +26,7 @@ class Users extends ActiveRecord implements IdentityInterface
      */
     public static function findIdentity($id)
     {
-        return static::findOne(['user_id' => $id]);
+        return static::findOne(['user_id' => $id, 'status' => 'active']);
     }
 
     /**
@@ -38,14 +38,6 @@ class Users extends ActiveRecord implements IdentityInterface
     }
 
     /**
-     * Find user by username
-     */
-    public static function findByUsername($username)
-    {
-        return static::findOne(['username' => $username]);
-    }
-
-    /**
      * Return unique ID for the user
      */
     public function getId()
@@ -54,15 +46,19 @@ class Users extends ActiveRecord implements IdentityInterface
     }
 
     /**
-     * Return auth key (not used in this example)
+     * Return auth key
      */
     public function getAuthKey()
     {
-        return $this->auth_key ?? null;
+        if (empty($this->auth_key)) {
+            $this->generateAuthKey();
+            $this->save(false, ['auth_key']);
+        }
+        return $this->auth_key;
     }
 
     /**
-     * Validate auth key (not used)
+     * Validate auth key
      */
     public function validateAuthKey($authKey)
     {
@@ -87,31 +83,28 @@ class Users extends ActiveRecord implements IdentityInterface
         $this->password_hash = Yii::$app->security->generatePasswordHash($password);
     }
 
+    /**
+     * Generate random auth key
+     */
+    public function generateAuthKey()
+    {
+        $this->auth_key = Yii::$app->security->generateRandomString();
+    }
+
     // ---------------- Validation Rules ----------------
     public function rules()
     {
         return [
-            // Default values
-            [['username', 'email', 'password_hash', 'full_name', 'phone_number', 'created_at', 'status'], 'default', 'value' => null],
-
-            // Required fields
+            [['username', 'email', 'password_hash', 'full_name', 'phone_number', 'created_at', 'status', 'auth_key'], 'default', 'value' => null],
             [['user_id'], 'required'],
-
-            // Safe datetime
             [['created_at'], 'safe'],
-
-            // Length validations
             [['user_id', 'username'], 'string', 'max' => 50],
             [['email', 'full_name'], 'string', 'max' => 100],
             [['password_hash'], 'string', 'max' => 255],
-            [['phone_number', 'status'], 'string', 'max' => 20],
-
-            // Unique validations
+            [['phone_number', 'status', 'auth_key'], 'string', 'max' => 32],
             [['username'], 'unique'],
             [['email'], 'unique'],
             [['user_id'], 'unique'],
-
-            // Custom validation patterns
             ['user_id', 'match', 'pattern' => '/^[A-Za-z0-9_-]+$/', 'message' => 'User ID can only contain letters, numbers, underscores, and hyphens.'],
             ['phone_number', 'match', 'pattern' => '/^[0-9]{10,15}$/', 'message' => 'Phone number must contain only digits (10–15 digits).'],
             ['email', 'match', 'pattern' => '/^[a-zA-Z0-9._%+-]+@gmail\.com$/', 'message' => 'Email must be a valid Gmail address.'],
@@ -130,30 +123,22 @@ class Users extends ActiveRecord implements IdentityInterface
             'phone_number' => 'Phone Number',
             'created_at' => 'Created At',
             'status' => 'Status',
+            'auth_key' => 'Auth Key',
         ];
     }
 
     // ---------------- Relations ----------------
 
-    /**
-     * Get related farms
-     */
     public function getFarms()
     {
         return $this->hasMany(Farms::class, ['owner_id' => 'user_id']);
     }
 
-    /**
-     * Get related roles (one-to-one)
-     */
     public function getRoles()
     {
         return $this->hasOne(Roles::class, ['role_id' => 'user_id']);
     }
 
-    /**
-     * Get related user roles (one-to-many)
-     */
     public function getUserRoles()
     {
         return $this->hasMany(UserRoles::class, ['user_id' => 'user_id']);
@@ -166,6 +151,63 @@ class Users extends ActiveRecord implements IdentityInterface
      */
     public function getDisplayName()
     {
-        return $this->full_name ?: $this->username ?: $this->user_id;
+        return $this->full_name ?: $this->username;
     }
+
+    public function __get($name)
+    {
+        if ($name === 'displayName') {
+            return $this->getDisplayName();
+        }
+        return parent::__get($name);
+    }
+
+    /**
+     * Ensure auth_key is generated before saving a new user
+     */
+    public function beforeSave($insert)
+    {
+        if (parent::beforeSave($insert)) {
+            if ($insert && empty($this->auth_key)) {
+                $this->generateAuthKey();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public function generatePasswordResetToken()
+{
+    $this->password_reset_token = Yii::$app->security->generateRandomString() . '_' . time();
+    $this->password_reset_token_expire = date('Y-m-d H:i:s', time() + 3600); // valid for 1 hour
+    return $this->save(false, ['password_reset_token', 'password_reset_token_expire']);
+}
+
+public function removePasswordResetToken()
+{
+    $this->password_reset_token = null;
+    $this->password_reset_token_expire = null;
+    return $this->save(false, ['password_reset_token', 'password_reset_token_expire']);
+}
+
+public static function findByPasswordResetToken($token)
+{
+    if (empty($token)) {
+        return null;
+    }
+
+    return static::findOne([
+        'password_reset_token' => $token,
+        'status' => 'active',
+    ]);
+}
+
+public function isPasswordResetTokenValid()
+{
+    if (empty($this->password_reset_token) || empty($this->password_reset_token_expire)) {
+        return false;
+    }
+    return strtotime($this->password_reset_token_expire) >= time();
+}
+
 }

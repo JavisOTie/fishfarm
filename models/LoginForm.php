@@ -56,9 +56,10 @@ class LoginForm extends Model
     public function login()
     {
         if ($this->validate()) {
+            // Login using Yii::$app->user
             return Yii::$app->user->login(
                 $this->getUser(),
-                $this->rememberMe ? 3600 * 24 * 30 : 0 // 30 days if rememberMe
+                $this->rememberMe ? 3600 * 24 * 30 : 0 // 30 days
             );
         }
         return false;
@@ -68,23 +69,37 @@ class LoginForm extends Model
      * Get the user based on user_id
      * @return Users|null
      */
+    // public function getUser()
+    // {
+    //     if ($this->_user === null) {
+    //         // Fetch user by user_id from DB
+    //         $this->_user = Users::find()
+    //             ->where(['user_id' => $this->user_id, 'status' => 'active'])
+    //             ->one();
+    //     }
+    //     return $this->_user;
+    // }
     public function getUser()
-    {
-        if ($this->_user === null) {
-            // Find user by user_id
-            $this->_user = Users::findOne(['user_id' => $this->user_id]);
-        }
-        return $this->_user;
+{
+    if ($this->_user === null) {
+        $this->_user = Users::findOne(['user_id' => $this->user_id, 'status' => 'active']);
     }
+    return $this->_user;
+}
 
     /**
-     * Helper to get display name for logged-in user
-     * Can be used in layouts or navbar
-     * @return string|null
+     * Get the display name of the logged-in user
+     * Fallbacks: full_name -> username -> user_id
+     * @return string
      */
-    public function getDisplayName()
+    public static function getLoggedInName()
     {
-        $user = $this->getUser();
-        return $user ? $user->getDisplayName() : null;
+        $user = Yii::$app->user->identity;
+
+        if (!$user) {
+            return 'Guest';
+        }
+
+        return $user->full_name ?: $user->username ?: $user->user_id;
     }
 }

@@ -3,10 +3,10 @@
 namespace app\controllers;
 
 use app\models\Budgets;
-use app\models\BudgetsSearch;
 use yii\web\Controller;
-use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use app\models\BudgetsSearch;
+use yii\web\NotFoundHttpException;
 
 /**
  * BudgetsController implements the CRUD actions for Budgets model.
@@ -26,6 +26,10 @@ class BudgetsController extends Controller
                     'actions' => [
                         'delete' => ['POST'],
                     ],
+                ],
+                [
+                    'allow' => true,
+                    'roles' => ['financialManager', 'systemAdmin'],
                 ],
             ]
         );
